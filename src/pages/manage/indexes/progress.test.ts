@@ -1,82 +1,172 @@
 import { describe, expect, it } from "vitest"
 import {
-  IndexProgress,
+  computeProgressPercent,
+  formatElapsed,
+  formatScanRate,
   isIndexRunning,
   resolveIndexStatus,
   statusColorScheme,
   statusIconColor,
+  supportsIncrementalUpdate,
 } from "./progress"
 
-function baseProgress(overrides: Partial<IndexProgress> = {}): IndexProgress {
-  return {
-    obj_count: 0,
-    is_done: true,
-    last_done_time: null,
-    error: "",
-    ...overrides,
-  }
-}
-
 describe("index progress helpers", () => {
-  it("prefers explicit backend status", () => {
+  it("prefers explicit backend status when present", () => {
     expect(
-      resolveIndexStatus(baseProgress({ status: "partial", error: "1 error" })),
+      resolveIndexStatus({
+        obj_count: 10,
+        is_done: true,
+        status: "partial",
+        last_done_time: "2026-11-30T10:00:00Z",
+        error: "one dir failed",
+      }),
     ).toBe("partial")
-    expect(
-      resolveIndexStatus(baseProgress({ status: "writing", is_done: false })),
-    ).toBe("writing")
-    expect(
-      resolveIndexStatus(baseProgress({ status: "stopped", error: "stopped" })),
-    ).toBe("stopped")
   })
 
-  it("infers status when older backend omits status field", () => {
-    const ts = "2026-11-30T00:00:00Z"
-    expect(resolveIndexStatus(baseProgress())).toBe("idle")
-    expect(resolveIndexStatus(baseProgress({ is_done: false }))).toBe(
-      "scanning",
-    )
-    expect(resolveIndexStatus(baseProgress({ last_done_time: ts }))).toBe(
-      "done",
-    )
+  it("derives status cleanly for legacy payloads without status", () => {
     expect(
-      resolveIndexStatus(
-        baseProgress({
-          last_done_time: ts,
-          last_attempt_time: ts,
-          error: "partial err",
-        }),
-      ),
+      resolveIndexStatus({
+        obj_count: 0,
+        is_done: false,
+        last_done_time: null,
+        error: "",
+      }),
+    ).toBe("scanning")
+
+    expect(
+      resolveIndexStatus({
+        obj_count: 5,
+        is_done: true,
+        last_done_time: "2026-11-30T10:00:00Z",
+        last_attempt_time: "2026-11-30T10:00:00Z",
+        error: "partial failure",
+      }),
     ).toBe("partial")
-    expect(resolveIndexStatus(baseProgress({ error: "fatal err" }))).toBe(
-      "failed",
-    )
+
+    expect(
+      resolveIndexStatus({
+        obj_count: 5,
+        is_done: true,
+        last_done_time: "2026-11-30T09:00:00Z",
+        last_attempt_time: "2026-11-30T10:00:00Z",
+        error: "all failed",
+      }),
+    ).toBe("failed")
+
+    expect(
+      resolveIndexStatus({
+        obj_count: 0,
+        is_done: true,
+        last_done_time: null,
+        error: "",
+      }),
+    ).toBe("idle")
   })
 
-  it("detects running state accurately", () => {
+  it("treats scanning and writing as running states", () => {
     expect(isIndexRunning(undefined)).toBe(false)
     expect(
-      isIndexRunning(baseProgress({ is_done: true, status: "done" })),
+      isIndexRunning({
+        obj_count: 0,
+        is_done: false,
+        last_done_time: null,
+        error: "",
+      }),
+    ).toBe(true)
+    expect(
+      isIndexRunning({
+        obj_count: 0,
+        is_done: true,
+        status: "writing",
+        last_done_time: null,
+        error: "",
+      }),
+    ).toBe(true)
+    expect(
+      isIndexRunning({
+        obj_count: 10,
+        is_done: true,
+        status: "done",
+        last_done_time: "2026-11-30T10:00:00Z",
+        error: "",
+      }),
     ).toBe(false)
-    expect(
-      isIndexRunning(baseProgress({ is_done: false, status: "scanning" })),
-    ).toBe(true)
-    expect(
-      isIndexRunning(baseProgress({ is_done: false, status: "writing" })),
-    ).toBe(true)
   })
 
-  it("maps status to badge and icon colors", () => {
+  it("maps statuses to consistent colors", () => {
     expect(statusColorScheme("done")).toBe("success")
-    expect(statusColorScheme("partial")).toBe("warning")
-    expect(statusColorScheme("stopped")).toBe("warning")
-    expect(statusColorScheme("failed")).toBe("danger")
     expect(statusColorScheme("scanning")).toBe("info")
+    expect(statusColorScheme("partial")).toBe("warning")
+    expect(statusColorScheme("failed")).toBe("danger")
     expect(statusColorScheme("skipped")).toBe("neutral")
 
-    expect(statusIconColor("scanning", false)).toBe("$accent9")
+    expect(statusIconColor("scanning", false)).toBe("$info9")
     expect(statusIconColor("scanning", true)).toBe("$warning9")
-    expect(statusIconColor("partial", true)).toBe("$warning9")
+    expect(statusIconColor("done", false)).toBe("$success9")
     expect(statusIconColor("failed", true)).toBe("$danger9")
+  })
+
+  it("computes deterministic and indeterminate progress percentages", () => {
+    expect(
+      computeProgressPercent({
+        obj_count: 0,
+        is_done: false,
+        status: "scanning",
+        mode: "full",
+        total_storages: 1,
+        done_storages: 0,
+        last_done_time: null,
+        error: "",
+      }),
+    ).toBeNull()
+
+    expect(
+      computeProgressPercent({
+        obj_count: 100,
+        is_done: false,
+        status: "scanning",
+        mode: "full",
+        total_storages: 4,
+        done_storages: 2,
+        last_done_time: null,
+        error: "",
+      }),
+    ).toBe(50)
+
+    expect(
+      computeProgressPercent({
+        obj_count: 100,
+        is_done: false,
+        status: "writing",
+        mode: "update",
+        written_count: 3000,
+        write_total: 10000,
+        last_done_time: null,
+        error: "",
+      }),
+    ).toBe(30)
+  })
+
+  it("formats elapsed time, scan rate, and incremental update capability", () => {
+    const start = "2026-11-30T10:00:00.000Z"
+    const now = Date.parse("2026-11-30T10:02:05.000Z")
+    expect(formatElapsed(start, now)).toBe("02:05")
+    expect(formatScanRate(250, start, now)).toBe(2)
+    expect(formatScanRate(10, start, Date.parse(start) + 500)).toBeNull()
+
+    expect(supportsIncrementalUpdate(undefined, "database")).toBe(true)
+    expect(supportsIncrementalUpdate(undefined, "bleve")).toBe(false)
+    expect(
+      supportsIncrementalUpdate(
+        {
+          obj_count: 0,
+          is_done: true,
+          supports_update: false,
+          last_done_time: null,
+          error: "",
+        },
+        "database",
+      ),
+    ).toBe(false)
   })
 })

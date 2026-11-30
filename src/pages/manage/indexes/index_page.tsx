@@ -1,14 +1,7 @@
-import Indexes from "./indexes"
-import Scan from "~/pages/manage/indexes/scan"
-import { VStack } from "@hope-ui/solid"
+import IndexWorkspace from "./IndexWorkspace"
 
 const IndexPage = () => {
-  return (
-    <VStack spacing="$2" w="$full" alignItems="start">
-      <Indexes />
-      <Scan />
-    </VStack>
-  )
+  return <IndexWorkspace />
 }
 
 export default IndexPage

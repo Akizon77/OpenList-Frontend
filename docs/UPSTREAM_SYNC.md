@@ -11,14 +11,14 @@
 - `src/pages/home/previews/playback.css`：Emby、字幕与弹幕的定制样式。两个视频入口都在 `artplayer.css` 之后导入，保持覆盖顺序。`artplayer.css` 保留上游原样。
 - `src/pages/home/previews/subtitle.ts`、`src/utils/subtitle.ts`：字幕语言排序、文件识别及 PotPlayer 链接。
 - `src/pages/home/previews/subtitle-style.ts`：SRT/VTT 字号、描边、底部间距和本地保存；两个视频入口均注册 `SubtitleStylePlugin`，不修改 ASS 画布样式。
-- `src/pages/manage/indexes/IndexProgressCard.tsx`、`progress.ts`、`progress.test.ts`：索引任务细粒度状态、实时扫描路径、按存储进度表与可折叠错误明细展示。
+- `src/pages/manage/indexes/IndexWorkspace.tsx`、`IndexDashboard.tsx`、`IndexSettingsPanel.tsx`、`CacheWarmupPanel.tsx`、`i18n.ts`、`progress.ts`、`progress.test.ts`：重构索引管理工作台（搜索索引实时进度与按存储更新、索引引擎配置、独立标签页隔离目录预热扫描）。
 
 仍需手动关注的上游页面差异：
 
 - `video.tsx` / `aliyun_video.tsx`：字幕选择、流切换和弹幕接入。
 - `video_box.tsx` / `folder/context-menu.tsx`：PotPlayer 字幕菜单。
 - `home/header/Header.tsx`：结合 `search_available` 在仅启用原生搜索存储时展示搜索入口。
-- `manage/indexes/indexes.tsx`：接入 `IndexProgressCard`、组件卸载清理轮询定时器以及空闲态禁用停止按钮。
+- `manage/indexes/index_page.tsx`：挂载独立重构的 `IndexWorkspace`（保持 `indexes.tsx`、`scan.tsx` 与上游一致）。
 - `utils/api.ts`、类型导出、英文语言包、`package.json` / lockfile：接口与依赖接入。
 
 这些差异不是可删除的冗余。后续重构要保留功能，不要仅为了减小 diff 恢复上游文件。
