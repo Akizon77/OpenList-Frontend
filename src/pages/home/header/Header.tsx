@@ -9,7 +9,14 @@ import {
 } from "@hope-ui/solid"
 import { changeColor } from "seemly"
 import { Show, createMemo } from "solid-js"
-import { getMainColor, getSetting, local, objStore, State } from "~/store"
+import {
+  getMainColor,
+  getSetting,
+  getSettingBool,
+  local,
+  objStore,
+  State,
+} from "~/store"
 import { BsSearch } from "solid-icons/bs"
 import { CenterLoading } from "~/components"
 import { Container } from "../Container"
@@ -55,7 +62,12 @@ export const Header = () => {
           </HStack>
           <HStack class="header-right" spacing="$2">
             <Show when={objStore.state === State.Folder}>
-              <Show when={getSetting("search_index") !== "none"}>
+              <Show
+                when={
+                  getSetting("search_index") !== "none" ||
+                  getSettingBool("search_available")
+                }
+              >
                 <HStack
                   bg="$neutral4"
                   w="$32"

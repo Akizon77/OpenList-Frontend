@@ -1,10 +1,8 @@
 import {
-  Badge,
   Button,
   createDisclosure,
   Heading,
   HStack,
-  Icon,
   Input,
   Modal,
   ModalBody,
@@ -13,39 +11,26 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
-  Text,
   Textarea,
-  useColorModeValue,
-  VStack,
 } from "@hope-ui/solid"
-import { createSignal, Show } from "solid-js"
-import { TiWarning } from "solid-icons/ti"
+import { createSignal, onCleanup, Show } from "solid-js"
 import { useFetch, useT } from "~/hooks"
 import { Group, PEmptyResp, PResp } from "~/types"
 import {
   buildIndex,
   updateIndex,
-  formatDate,
   handleResp,
   handleRespWithNotifySuccess,
   r,
 } from "~/utils"
 import CommonSettings from "../settings/Common"
-import { LineMdConfirmCircleTwotone, LineMdLoadingTwotoneLoop } from "./icons"
-
-type Progress = {
-  obj_count: number
-  scanned_count?: number
-  is_done: boolean
-  last_done_time: string | null
-  last_attempt_time?: string | null
-  error: string
-}
+import IndexProgressCard from "./IndexProgressCard"
+import { IndexProgress, isIndexRunning } from "./progress"
 
 const Indexes = () => {
   const t = useT()
-  const [progress, setProgress] = createSignal<Progress>()
-  const [progressLoading, getProgressReq] = useFetch((): PResp<Progress> =>
+  const [progress, setProgress] = createSignal<IndexProgress>()
+  const [progressLoading, getProgressReq] = useFetch((): PResp<IndexProgress> =>
     r.get("/admin/index/progress"),
   )
   const [refreshTimeout, setRefreshTimeout] = createSignal<number | undefined>()
@@ -54,18 +39,19 @@ const Indexes = () => {
       clearTimeout(refreshTimeout())
     }
     if (run) {
-      setRefreshTimeout(window.setTimeout(refreshProgress, 5000))
+      setRefreshTimeout(window.setTimeout(refreshProgress, 2000))
     } else {
       setRefreshTimeout(undefined)
     }
   }
+  onCleanup(() => resetRefreshTimeout(false))
   const refreshProgress = async () => {
     const resp = await getProgressReq()
     handleResp(
       resp,
       (data) => {
         setProgress(data)
-        resetRefreshTimeout(!data.is_done)
+        resetRefreshTimeout(isIndexRunning(data))
       },
       (_, code) => {
         resetRefreshTimeout(code !== 404)
@@ -119,74 +105,9 @@ const Indexes = () => {
       <CommonSettings group={Group.INDEX} />
       <Heading>{t("indexes.current")}</Heading>
       <Show when={progress()}>
-        <HStack
-          spacing="$2"
-          // w="$full"
-          w="fit-content"
-          shadow="$md"
-          rounded="$lg"
-          bg={useColorModeValue("", "$neutral3")()}
-        >
-          <Icon
-            boxSize="$28"
-            color={progress()?.error ? "$danger9" : "$accent9"}
-            p="$2"
-            as={
-              progress()?.error
-                ? TiWarning
-                : progress()?.is_done
-                  ? LineMdConfirmCircleTwotone
-                  : LineMdLoadingTwotoneLoop
-            }
-          />
-          <VStack spacing="$2" flex="1" alignItems="start" mr="$2">
-            <Text>
-              {t("indexes.obj_count")}:
-              <Badge colorScheme="info" ml="$2">
-                {progress()?.obj_count}
-              </Badge>
-            </Text>
-            <Show
-              when={
-                progress()?.scanned_count !== undefined &&
-                (!progress()?.is_done || progress()?.error)
-              }
-            >
-              <Text>
-                {t("indexes.scanned_count")}:
-                <Badge colorScheme="info" ml="$2">
-                  {progress()?.scanned_count}
-                </Badge>
-              </Text>
-            </Show>
-            <Text>
-              {t("indexes.last_done_time")}:
-              <Badge colorScheme="accent" ml="$2">
-                {progress()!.last_done_time
-                  ? formatDate(progress()!.last_done_time!)
-                  : t("indexes.unknown")}
-              </Badge>
-            </Text>
-            <Show when={progress()?.error}>
-              <Text css={{ wordBreak: "break-all" }}>
-                {t("indexes.error")}:
-                <Badge colorScheme="danger" ml="$2">
-                  {progress()!.error}
-                </Badge>
-              </Text>
-            </Show>
-            <Show when={progress()?.error && progress()?.last_attempt_time}>
-              <Text>
-                {t("indexes.last_attempt_time")}:
-                <Badge colorScheme="neutral" ml="$2">
-                  {formatDate(progress()!.last_attempt_time!)}
-                </Badge>
-              </Text>
-            </Show>
-          </VStack>
-        </HStack>
+        <IndexProgressCard progress={progress()!} />
       </Show>
-      <HStack spacing="$2">
+      <HStack spacing="$2" wrap="wrap">
         <Button
           colorScheme="accent"
           onClick={[refreshProgress, undefined]}
@@ -205,6 +126,7 @@ const Indexes = () => {
           colorScheme="warning"
           onClick={[stopBuild, undefined]}
           loading={stopBuildLoading()}
+          disabled={!isIndexRunning(progress())}
         >
           {t("indexes.stop")}
         </Button>
