@@ -26,7 +26,6 @@ const SAFE_STYLE_PROPERTIES = new Set([
   "opacity",
   "padding",
   "textShadow",
-  "WebkitTextStroke",
 ])
 
 const FONT_FAMILY_STACKS: Record<
@@ -40,13 +39,7 @@ const FONT_FAMILY_STACKS: Record<
   monospace: 'SFMono-Regular, Consolas, "Noto Sans Mono CJK SC", monospace',
 }
 
-const OUTLINE_SHADOWS = [
-  "0 1px 1px rgba(0, 0, 0, 0.86)",
-  "0 1px 2px rgba(0, 0, 0, 0.92), 0 0 1px rgba(0, 0, 0, 0.86)",
-  "0 1px 2px rgba(0, 0, 0, 0.96), 0 0 2px rgba(0, 0, 0, 0.9)",
-  "0 0 1px #000, 0 1px 2px rgba(0, 0, 0, 0.96), 1px 0 2px rgba(0, 0, 0, 0.9), -1px 0 2px rgba(0, 0, 0, 0.9), 0 -1px 2px rgba(0, 0, 0, 0.9)",
-  "0 0 1px #000, 0 0 2px #000, 0 1px 2px rgba(0, 0, 0, 0.98), 1px 0 2px rgba(0, 0, 0, 0.96), -1px 0 2px rgba(0, 0, 0, 0.96), 0 -1px 2px rgba(0, 0, 0, 0.96), 1px 1px 2px rgba(0, 0, 0, 0.94), -1px -1px 2px rgba(0, 0, 0, 0.94), 1px -1px 2px rgba(0, 0, 0, 0.94), -1px 1px 2px rgba(0, 0, 0, 0.94)",
-] as const
+const OUTLINE_SHADOW_CACHE = new Map<number, string>()
 
 export interface DanmakuTextStyleOptions {
   fontSize: number
@@ -174,13 +167,8 @@ export function toDanmuJsComment(
   }
 
   const strokeWidth = options.outline
-  if (strokeWidth > 0) {
-    style.WebkitTextStroke = `${strokeWidth}px rgba(0, 0, 0, 0.96)`
-    style.textShadow = outlineShadow(strokeWidth)
-  } else {
-    delete style.WebkitTextStroke
-    delete style.textShadow
-  }
+  delete style.WebkitTextStroke
+  style.textShadow = strokeWidth > 0 ? outlineShadow(strokeWidth) : "none"
   delete style.border
 
   return {
@@ -194,12 +182,51 @@ export function toDanmuJsComment(
   }
 }
 
-function outlineShadow(width: number) {
-  if (width <= 0.3) return OUTLINE_SHADOWS[0]
-  if (width <= 0.6) return OUTLINE_SHADOWS[1]
-  if (width <= 0.9) return OUTLINE_SHADOWS[2]
-  if (width <= 1.4) return OUTLINE_SHADOWS[3]
-  return OUTLINE_SHADOWS[4]
+function outlineShadow(width: number): string {
+  const clamped = Math.round(Math.min(3, Math.max(0, width)) * 100) / 100
+  if (clamped <= 0) return "none"
+  const cached = OUTLINE_SHADOW_CACHE.get(clamped)
+  if (cached !== undefined) return cached
+
+  const shadows: string[] = []
+  const color = "rgba(0, 0, 0, 0.96)"
+
+  if (clamped > 1.2) {
+    const innerRadius = clamped * 0.5
+    const innerBlur = Math.min(1, Math.max(0.5, innerRadius * 0.5))
+    const innerSteps = clamped > 2 ? 8 : 4
+    appendRingShadows(shadows, innerRadius, innerSteps, innerBlur, color)
+  }
+
+  const outerSteps = clamped > 1.8 ? 12 : 8
+  const outerBlur = Math.min(1.2, Math.max(0.5, clamped * 0.55))
+  appendRingShadows(shadows, clamped, outerSteps, outerBlur, color)
+
+  const result = shadows.join(", ")
+  OUTLINE_SHADOW_CACHE.set(clamped, result)
+  return result
+}
+
+function appendRingShadows(
+  target: string[],
+  radius: number,
+  steps: number,
+  blur: number,
+  color: string,
+) {
+  const blurText = formatPx(blur)
+  for (let index = 0; index < steps; index += 1) {
+    const angle = (index * 2 * Math.PI) / steps
+    const x = formatPx(Math.cos(angle) * radius)
+    const y = formatPx(Math.sin(angle) * radius)
+    target.push(`${x} ${y} ${blurText} ${color}`)
+  }
+}
+
+function formatPx(value: number) {
+  const rounded = Math.round(value * 100) / 100
+  if (Object.is(rounded, -0) || rounded === 0) return "0"
+  return `${rounded}px`
 }
 
 export function normalizeDanmakuColor(value: unknown): string | undefined {

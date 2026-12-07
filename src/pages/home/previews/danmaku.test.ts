@@ -214,10 +214,57 @@ describe("danmaku data pipeline", () => {
       fontFamily: '"Songti SC", STSong, SimSun, "Noto Serif CJK SC", serif',
       fontWeight: "700",
       lineHeight: "34px",
-      WebkitTextStroke: "1.8px rgba(0, 0, 0, 0.96)",
       paddingRight: "100px",
     })
+    expect(comment.style?.WebkitTextStroke).toBeUndefined()
     expect(comment.style?.textShadow).toBeTruthy()
+    expect(String(comment.style?.textShadow).split("rgba(")).toHaveLength(13)
+
+    const baseComment: DanmakuComment = {
+      id: "outline-test",
+      text: "描边",
+      time: 1,
+      mode: 0,
+      color: "#ffffff",
+      style: { WebkitTextStroke: "2px #000" },
+    }
+    const baseStyle = {
+      fontSize: 25,
+      fontFamily: "system" as const,
+      fontWeight: 400,
+      spacing: 100,
+      lineSpacing: 3,
+    }
+    const noOutline = toDanmuJsComment(baseComment, 5000, {
+      ...baseStyle,
+      outline: 0,
+    })
+    expect(noOutline.style?.WebkitTextStroke).toBeUndefined()
+    expect(noOutline.style?.textShadow).toBe("none")
+
+    const thinOutline = toDanmuJsComment(baseComment, 5000, {
+      ...baseStyle,
+      outline: 0.5,
+    })
+    expect(String(thinOutline.style?.textShadow).split("rgba(")).toHaveLength(9)
+
+    const thickOutline = toDanmuJsComment(baseComment, 5000, {
+      ...baseStyle,
+      outline: 3,
+    })
+    expect(String(thickOutline.style?.textShadow).split("rgba(")).toHaveLength(
+      21,
+    )
+
+    const sanitized = normalizeComments([
+      {
+        text: "clean",
+        time: 1,
+        mode: 0,
+        style: { WebkitTextStroke: "2px #000", fontWeight: "700" },
+      },
+    ])
+    expect(sanitized[0].style).toEqual({ fontWeight: "700" })
   })
 
   it("converts a display copy to Simplified Chinese without mutating raw comments", async () => {
