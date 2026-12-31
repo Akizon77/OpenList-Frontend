@@ -1,5 +1,5 @@
 import { HStack, VStack, Text } from "@hope-ui/solid"
-import { batch, createEffect, createSignal, For, Show, onMount } from "solid-js"
+import { createSignal, For, Show, onMount } from "solid-js"
 import { useT, useRouter } from "~/hooks"
 import {
   allChecked,
@@ -18,7 +18,7 @@ import { ItemCheckbox, useSelectWithMouse } from "./helper"
 import { bus } from "~/utils"
 
 export interface SortState {
-  orderBy: string
+  orderBy: OrderBy
   reverse: boolean
 }
 
@@ -46,30 +46,13 @@ export function loadSortState(dir: string): SortState | null {
 export const ListTitle = (props: {
   sortCallback: (orderBy: OrderBy, reverse?: boolean) => void
   disableCheckbox?: boolean
-  initialOrder?: OrderBy
-  initialReverse?: boolean
+  initialSort?: SortState | null
+  preserveOrder?: boolean
 }) => {
   const t = useT()
   const { pathname } = useRouter()
 
-  const [orderBy, setOrderBy] = createSignal<OrderBy | undefined>(
-    props.initialOrder,
-  )
-  const [reverse, setReverse] = createSignal(props.initialReverse ?? false)
-
-  createEffect(() => {
-    if (props.initialOrder !== undefined) {
-      setOrderBy(props.initialOrder)
-      setReverse(props.initialReverse ?? false)
-    }
-  })
-
-  createEffect(() => {
-    if (orderBy()) {
-      saveSortState(pathname(), { orderBy: orderBy()!, reverse: reverse() })
-      props.sortCallback(orderBy()!, reverse())
-    }
-  })
+  const [sort, setSort] = createSignal(props.initialSort)
 
   const itemProps = (col: Col) => {
     return {
@@ -79,14 +62,12 @@ export const ListTitle = (props: {
       textAlign: col.textAlign as any,
       cursor: "pointer",
       onClick: () => {
-        if (col.name === orderBy()) {
-          setReverse(!reverse())
-        } else {
-          batch(() => {
-            setOrderBy(col.name as OrderBy)
-            setReverse(false)
-          })
-        }
+        const previous = sort()
+        const reverse = previous?.orderBy === col.name && !previous.reverse
+        const next = { orderBy: col.name, reverse }
+        setSort(next)
+        if (!props.preserveOrder) saveSortState(pathname(), next)
+        props.sortCallback(col.name, reverse)
       },
     }
   }
@@ -125,18 +106,16 @@ export const ListTitle = (props: {
 const ListLayout = () => {
   const { pathname } = useRouter()
 
-  const [initialOrder, setInitialOrder] = createSignal<OrderBy>()
-  const [initialReverse, setInitialReverse] = createSignal(false)
+  const initialSort = objStore.preserve_order
+    ? objStore.temporarySort
+    : loadSortState(pathname())
 
   const { registerSelectContainer, captureContentMenu } = useSelectWithMouse()
   registerSelectContainer()
 
   onMount(() => {
-    const saved = loadSortState(pathname())
-    if (saved) {
-      setInitialOrder(saved.orderBy as OrderBy)
-      setInitialReverse(saved.reverse)
-      sortObjs(saved.orderBy as OrderBy, saved.reverse)
+    if (initialSort && !objStore.preserve_order) {
+      sortObjs(initialSort.orderBy, initialSort.reverse)
     }
   })
 
@@ -162,8 +141,8 @@ const ListLayout = () => {
     >
       <ListTitle
         sortCallback={sortObjs}
-        initialOrder={initialOrder()}
-        initialReverse={initialReverse()}
+        initialSort={initialSort}
+        preserveOrder={objStore.preserve_order}
       />
       <For each={objStore.objs}>
         {(obj, i) => {

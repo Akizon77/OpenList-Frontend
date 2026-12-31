@@ -166,9 +166,9 @@ export const usePath = () => {
       (data) => {
         setGlobalPage(index ?? 1)
         if (append) {
-          appendObjs(data.content)
+          appendObjs(data.content ?? [])
         } else {
-          ObjStore.setObjs(data.content ?? [])
+          ObjStore.setObjs(data.content ?? [], data.preserve_order)
           ObjStore.setTotal(data.total)
         }
         if (onlyList) {

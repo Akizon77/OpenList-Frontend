@@ -28,6 +28,7 @@ const full = (p: number) => {
 }
 
 export function formatDate(dateStr: string) {
+  if (dateStr === "0001-01-01T00:00:00Z") return "—"
   const date = new Date(dateStr)
   const year = date.getFullYear()
   const mon = date.getMonth() + 1

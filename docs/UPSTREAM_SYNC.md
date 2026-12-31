@@ -17,6 +17,7 @@
 
 - `video.tsx` / `aliyun_video.tsx`：字幕选择、流切换和弹幕接入。
 - `video_box.tsx` / `folder/context-menu.tsx`：PotPlayer 字幕菜单。
+- `hooks/usePath.ts`、`store/obj.ts`、`folder/List.tsx` 根据列表接口的 `preserve_order` 保留续播顺序。手动排序只作用于本次已加载的条目，追加分页时重新应用，刷新或重新进入时重置。
 - `home/header/Header.tsx`：结合 `search_available` 在仅启用原生搜索存储时展示搜索入口。
 - `manage/indexes/index_page.tsx`：挂载独立重构的 `IndexWorkspace`（保持 `indexes.tsx`、`scan.tsx` 与上游一致）。
 - `utils/api.ts`、类型导出、英文语言包、`package.json` / lockfile：接口与依赖接入。

@@ -14,6 +14,7 @@ export type PageResp<T> = Resp<{
 export type FsListResp = Resp<{
   content: Obj[]
   total: number
+  preserve_order?: boolean
   readme: string
   header: string
   write: boolean

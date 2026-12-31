@@ -24,6 +24,8 @@ const initialObjStore = {
 
   objs: [] as StoreObj[],
   total: 0,
+  preserve_order: false,
+  temporarySort: null as { orderBy: OrderBy; reverse: boolean } | null,
 
   readme: "",
   header: "",
@@ -39,10 +41,10 @@ const [objStore, setObjStore] = createStore<
   }
 >(initialObjStore)
 
-const setObjs = (objs: Obj[]) => {
+const setObjs = (objs: Obj[], preserveOrder = false) => {
   lastChecked.start = -1
   lastChecked.end = -1
-  setObjStore("objs", objs)
+  setObjStore({ objs, preserve_order: preserveOrder, temporarySort: null })
   setObjStore("obj", "is_dir", true)
 }
 
@@ -87,22 +89,28 @@ export const ObjStore = {
 
 export type OrderBy = "name" | "size" | "modified"
 
-export const sortObjs = (orderBy: OrderBy, reverse?: boolean) => {
+const compareObjs = (orderBy: OrderBy, reverse: boolean) => (a: Obj, b: Obj) =>
+  (reverse ? -1 : 1) * naturalSort(a[orderBy], b[orderBy])
+
+export const sortObjs = (orderBy: OrderBy, reverse = false) => {
   log("sort:", orderBy, reverse)
+  if (objStore.preserve_order) {
+    setObjStore("temporarySort", { orderBy, reverse })
+  }
   setObjStore(
     "objs",
-    produce((objs) =>
-      objs.sort((a, b) => {
-        return (reverse ? -1 : 1) * naturalSort(a[orderBy], b[orderBy])
-      }),
-    ),
+    produce((objs) => objs.sort(compareObjs(orderBy, reverse))),
   )
 }
 
 export const appendObjs = (objs: Obj[]) => {
   setObjStore(
     "objs",
-    produce((prev) => prev.push(...objs)),
+    produce((prev) => {
+      prev.push(...objs)
+      const sort = objStore.temporarySort
+      if (sort) prev.sort(compareObjs(sort.orderBy, sort.reverse))
+    }),
   )
 }
 
