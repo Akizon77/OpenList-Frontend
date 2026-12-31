@@ -2,6 +2,7 @@ import { Menu, Item, Submenu } from "solid-contextmenu"
 import { useCopyLink, useDownload, useLink, useRouter, useT } from "~/hooks"
 import "solid-contextmenu/dist/style.css"
 import { HStack, Icon, Text, useColorMode, Image } from "@hope-ui/solid"
+import { resumeRemovalLabel, selectedRemovalMode } from "../toolbar/removal"
 import { operations } from "../toolbar/operations"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import {
@@ -41,7 +42,11 @@ const ItemContent = (props: { name: string }) => {
         boxSize="$7"
         color={operations[props.name].color}
       />
-      <Text>{t(`home.toolbar.${props.name}`)}</Text>
+      <Text>
+        {props.name === "delete" && selectedRemovalMode() === "resume"
+          ? resumeRemovalLabel()
+          : t(`home.toolbar.${props.name}`)}
+      </Text>
     </HStack>
   )
 }
@@ -121,7 +126,12 @@ export const ContextMenu = () => {
       <For each={["rename", "move", "copy", "delete"] as const}>
         {(name) => (
           <Item
-            hidden={!userCan(name) || !objStore.write || isShare()}
+            hidden={() =>
+              !userCan(name) ||
+              !objStore.write ||
+              isShare() ||
+              (name === "delete" && !selectedRemovalMode())
+            }
             onClick={() => {
               bus.emit("tool", name)
             }}

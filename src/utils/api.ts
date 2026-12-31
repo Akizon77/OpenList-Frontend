@@ -171,6 +171,12 @@ export const fsRemove = (dir: string, names: string[]): PEmptyResp => {
   return r.post("/fs/remove", { dir, names })
 }
 
+export const fsHideEmbyResume = (
+  dir: string,
+  names: string[],
+  password: string,
+): PEmptyResp => r.post("/fs/emby/hide_resume", { dir, names, password })
+
 export const fsRemoveEmptyDirectory = (src_dir: string): PEmptyResp => {
   return r.post("/fs/remove_empty_directory", { src_dir })
 }

@@ -4,6 +4,7 @@ import { useT } from "~/hooks"
 import { getMainColor, me } from "~/store"
 import { UserMethods, UserPermissions } from "~/types"
 import { hoverColor } from "~/utils"
+import { resumeRemovalLabel, selectedRemovalMode } from "./removal"
 import { operations } from "./operations"
 
 export const CenterIcon = <C extends ElementType = "svg">(
@@ -15,7 +16,15 @@ export const CenterIcon = <C extends ElementType = "svg">(
   if (index !== -1 && !UserMethods.can(me(), index)) return null
   const t = useT()
   return (
-    <Tooltip placement="top" withArrow label={t(`home.toolbar.${props.name}`)}>
+    <Tooltip
+      placement="top"
+      withArrow
+      label={
+        props.name === "delete" && selectedRemovalMode() === "resume"
+          ? resumeRemovalLabel()
+          : t(`home.toolbar.${props.name}`)
+      }
+    >
       <Icon
         class={`toolbar-${props.name}`}
         _hover={{

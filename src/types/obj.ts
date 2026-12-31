@@ -11,6 +11,7 @@ export enum ObjType {
 }
 
 export interface Obj {
+  is_resume_entry?: boolean
   is_resume_current?: boolean
   name: string
   size: number

@@ -1,7 +1,20 @@
+import type { Obj } from "~/types"
+
 const EMBY_DEVICE_ID_KEY = "mahiro_emby_device_id"
 
 export const isEmbyProvider = (provider: string) =>
   provider.trim().toLowerCase() === "emby"
+
+export const removalMode = (
+  provider: string,
+  selected: Pick<Obj, "is_resume_entry">[],
+) => {
+  if (!selected.length) return
+  if (isEmbyProvider(provider)) {
+    return selected.every((obj) => obj.is_resume_entry) ? "resume" : undefined
+  }
+  return selected.some((obj) => obj.is_resume_entry) ? undefined : "file"
+}
 
 export const isEmbyResumePath = (provider: string, path: string) =>
   isEmbyProvider(provider) && path.split("/").includes("继续观看")

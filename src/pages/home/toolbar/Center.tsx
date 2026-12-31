@@ -8,6 +8,7 @@ import {
   State,
   userCan,
 } from "~/store"
+import { selectedRemovalMode } from "./removal"
 import { CopyLink } from "./CopyLink"
 import { CenterIcon } from "./Icon"
 import { bus } from "~/utils"
@@ -60,14 +61,21 @@ export const Center = () => {
                   }
                 >
                   {(name) => {
-                    return userCan(name) ? (
-                      <CenterIcon
-                        name={name}
-                        onClick={() => {
-                          bus.emit("tool", name)
-                        }}
-                      />
-                    ) : null
+                    return (
+                      <Show
+                        when={
+                          userCan(name) &&
+                          (name !== "delete" || selectedRemovalMode())
+                        }
+                      >
+                        <CenterIcon
+                          name={name}
+                          onClick={() => {
+                            bus.emit("tool", name)
+                          }}
+                        />
+                      </Show>
+                    )
                   }}
                 </For>
               </Show>
