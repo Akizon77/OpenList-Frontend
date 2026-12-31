@@ -5,6 +5,7 @@ import {
   createSignal,
   lazy,
   Match,
+  onCleanup,
   on,
   Show,
   Suspense,
@@ -22,6 +23,7 @@ import {
   me,
 } from "~/store"
 import { UserMethods } from "~/types"
+import { bus, isEmbyResumePath } from "~/utils"
 
 const Folder = lazy(() => import("./folder/Folder"))
 const File = lazy(() => import("./file/File"))
@@ -43,6 +45,20 @@ export const Obj = () => {
       ? parseInt(searchParams["page"], 10) || 1
       : undefined
   })
+  // The first list request on navigation back can race the player's stop report.
+  const onResumeChanged = () => {
+    if (
+      isEmbyResumePath(objStore.provider, pathname()) &&
+      [State.Folder, State.FetchingObjs, State.FetchingMore].includes(
+        objStore.state,
+      )
+    ) {
+      void handlePathChange(pathname(), page())
+    }
+  }
+  bus.on("emby:resume-changed", onResumeChanged)
+  onCleanup(() => bus.off("emby:resume-changed", onResumeChanged))
+
   let lastPathname: string
   let lastPage: number | undefined
   createEffect(

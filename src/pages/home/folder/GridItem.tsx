@@ -8,6 +8,7 @@ import { checkboxOpen, getMainColor, local, selectIndex } from "~/store"
 import { ObjType, StoreObj } from "~/types"
 import { bus, hoverColor } from "~/utils"
 import { getIconByObj } from "~/utils/icon"
+import { FileName } from "./FileName"
 import { ItemCheckbox, useSelectWithMouse } from "./helper"
 
 export const GridItem = (props: { obj: StoreObj; index: number }) => {
@@ -139,7 +140,7 @@ export const GridItem = (props: { obj: StoreObj; index: number }) => {
           fontSize="$sm"
           title={props.obj.name}
         >
-          {props.obj.name}
+          <FileName obj={props.obj} color={getMainColor()} />
         </Text>
       </VStack>
     </Motion.div>

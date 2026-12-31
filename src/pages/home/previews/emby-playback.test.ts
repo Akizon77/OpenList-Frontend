@@ -3,6 +3,7 @@
 import type Artplayer from "artplayer"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { EmbyPlaybackInfo } from "~/types"
+import { bus } from "~/utils/bus"
 import { createEmbyPlayback } from "./emby-playback"
 
 const { fsOther, notifyError } = vi.hoisted(() => ({
@@ -151,6 +152,24 @@ describe("Emby playback integration", () => {
     expect(player.off).toHaveBeenCalledTimes(5)
     emit("play")
     expect(callsFor("playback_start")).toHaveLength(1)
+  })
+
+  it("refreshes resume folders only after a successful stop report", async () => {
+    const { controller, emit } = setup()
+    const changed = vi.fn()
+    bus.on("emby:resume-changed", changed)
+    try {
+      await controller.load("/fallback.mkv")
+      fsOther.mockResolvedValueOnce({ code: 500 })
+      emit("video:ended")
+      await vi.advanceTimersByTimeAsync(0)
+      expect(changed).not.toHaveBeenCalled()
+      controller.destroy()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(changed).toHaveBeenCalledTimes(1)
+    } finally {
+      bus.off("emby:resume-changed", changed)
+    }
   })
 
   it("switches bitrate while preserving position, tracks and report order", async () => {

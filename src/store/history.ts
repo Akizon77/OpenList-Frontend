@@ -1,6 +1,6 @@
 import { shouldKeepState, ObjStore, objStore, State } from "~/store/obj"
 import { getGlobalPage, setGlobalPage } from "~/hooks"
-import { encodePath } from "~/utils"
+import { encodePath, isEmbyResumePath } from "~/utils"
 
 interface History {
   obj: object
@@ -20,6 +20,8 @@ export const getHistoryKey = (path: string, page?: number) => {
 }
 
 export const recordHistory = (path: string, page?: number) => {
+  // A stop report may change both the season folder and its current episode.
+  if (isEmbyResumePath(objStore.provider, path)) return
   const obj = JSON.parse(JSON.stringify(objStore))
   if (
     ![State.FetchingMore, State.Folder, State.File].includes(objStore.state)

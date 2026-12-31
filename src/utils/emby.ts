@@ -3,6 +3,9 @@ const EMBY_DEVICE_ID_KEY = "mahiro_emby_device_id"
 export const isEmbyProvider = (provider: string) =>
   provider.trim().toLowerCase() === "emby"
 
+export const isEmbyResumePath = (provider: string, path: string) =>
+  isEmbyProvider(provider) && path.split("/").includes("继续观看")
+
 export const getEmbyDeviceID = () => {
   let existing = localStorage.getItem(EMBY_DEVICE_ID_KEY)
   if (existing) return existing

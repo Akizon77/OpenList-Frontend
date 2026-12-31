@@ -3,6 +3,7 @@ import { TorrentInfo } from "~/types"
 
 type Events = {
   to: string
+  "emby:resume-changed": void
   gallery: string
   tool: string
   pathname: string

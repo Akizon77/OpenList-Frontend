@@ -2,6 +2,7 @@ import type Artplayer from "artplayer"
 import type { Events } from "artplayer"
 import { createSignal } from "solid-js"
 import type { EmbyPlaybackInfo } from "~/types"
+import { bus } from "~/utils/bus"
 import { ext, fsOther, notify } from "~/utils"
 import {
   getEmbyDeviceID,
@@ -82,6 +83,8 @@ export const createEmbyPlayback = (options: EmbyPlaybackOptions) => {
       )
       if (resp.code !== 200) {
         console.warn("Emby " + method + " failed: " + resp.message)
+      } else if (method === "playback_stop") {
+        bus.emit("emby:resume-changed")
       }
     } catch (error) {
       console.warn("Emby " + method + " failed", error)

@@ -31,6 +31,7 @@ import {
   nearlyFull,
 } from "~/utils"
 import { getIconByObj } from "~/utils/icon"
+import { FileName } from "./FileName"
 import { ItemCheckbox, useSelectWithMouse } from "./helper"
 
 export interface Col {
@@ -159,7 +160,7 @@ export const ListItem = (props: { obj: StoreObj; index: number }) => {
             }}
             title={props.obj.name}
           >
-            {props.obj.name}
+            <FileName obj={props.obj} color={getMainColor()} />
           </Text>
         </HStack>
         <Show
