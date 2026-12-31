@@ -124,9 +124,15 @@ export default function Dashboard() {
   }
   onMount(() => {
     void refresh()
+    let elapsed = 0
     const timer = window.setInterval(() => {
-      if (!document.hidden) void refresh()
-    }, 15000)
+      if (document.hidden) return
+      elapsed += 3000
+      if (rows().some((x) => x.running) || elapsed >= 15000) {
+        elapsed = 0
+        void refresh()
+      }
+    }, 3000)
     onCleanup(() => window.clearInterval(timer))
   })
   const rows = createMemo(() => data.summary?.content ?? [])
