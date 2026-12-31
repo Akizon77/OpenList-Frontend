@@ -19,6 +19,7 @@ import {
   Type,
 } from "~/types"
 import { createStore, produce } from "solid-js/store"
+import { KeepaliveSettings } from "../keepalive/Settings"
 import { Item, type ItemProps } from "./Item"
 import { ResponsiveGrid } from "../common/ResponsiveGrid"
 
@@ -173,7 +174,13 @@ const AddOrEdit = () => {
               />
             )}
           </For>
-          <For each={drivers()[storage.driver].additional}>
+          <For
+            each={drivers()[storage.driver].additional.filter(
+              (item) =>
+                storage.driver !== "Emby" ||
+                !item.name.startsWith("keepalive_"),
+            )}
+          >
             {(item) => (
               <Item
                 {...item}
@@ -188,6 +195,20 @@ const AddOrEdit = () => {
           </For>
         </Show>
       </ResponsiveGrid>
+      <Show
+        when={
+          storage.driver === "Emby" &&
+          drivers()[storage.driver]?.additional.some(
+            (item) => item.name === "keepalive_enabled",
+          )
+        }
+      >
+        <KeepaliveSettings
+          items={drivers()[storage.driver].additional}
+          values={addition}
+          change={(key, val) => setAddition(key, val)}
+        />
+      </Show>
       <HStack
         mt="$2"
         spacing="$2"
@@ -214,7 +235,7 @@ const AddOrEdit = () => {
                 back()
               },
               (msg, code) => {
-                if (resp.data.id) {
+                if (resp.data?.id) {
                   to(`/@manage/storages/edit/${resp.data.id}`)
                 }
               },

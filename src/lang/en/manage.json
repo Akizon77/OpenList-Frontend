@@ -1,5 +1,7 @@
 {
   "sidemenu": {
+    "emby_keepalive": "Emby keepalive",
+    "notifications": "Notifications",
     "dashboard": "Dashboard",
     "settings": "Settings",
     "site": "Site",

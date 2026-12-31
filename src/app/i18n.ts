@@ -1,3 +1,4 @@
+import { managementTranslations } from "./keepalive-translations"
 import * as i18n from "@solid-primitives/i18n"
 import { createResource, createSignal } from "solid-js"
 export { i18n }
@@ -59,7 +60,11 @@ const fetchDictionary = async (locale: Lang): Promise<Dictionary> => {
     // If not English, merge with English as fallback (English keys underneath, locale on top)
     if (locale !== "en") {
       const enDict = await fetchEnDict()
-      return { ...enDict, ...flatDict } as Dictionary
+      return {
+        ...enDict,
+        ...flatDict,
+        ...managementTranslations[locale],
+      } as Dictionary
     }
 
     return flatDict

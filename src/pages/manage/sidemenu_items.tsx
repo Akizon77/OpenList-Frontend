@@ -1,6 +1,8 @@
 import { SideMenuItemProps } from "./SideMenu"
 import {
   BsGearFill,
+  BsBell,
+  BsPlayCircle,
   BsPaletteFill,
   BsCameraFill,
   BsWindow,
@@ -105,6 +107,13 @@ export const side_menu_items: SideMenuItem[] = [
         component: () => <CommonSettings group={Group.TRAFFIC} />,
       },
       {
+        title: "manage.sidemenu.notifications",
+        icon: BsBell,
+        to: "/@manage/settings/notifications",
+        backend: ["go"],
+        component: lazy(() => import("./notifications/Center")),
+      },
+      {
         title: "manage.sidemenu.other",
         icon: BsMedium,
         to: "/@manage/settings/other",
@@ -173,6 +182,13 @@ export const side_menu_items: SideMenuItem[] = [
     icon: BsPersonCircle,
     to: "/@manage/users",
     component: lazy(() => import("./users/Users")),
+  },
+  {
+    title: "manage.sidemenu.emby_keepalive",
+    icon: BsPlayCircle,
+    to: "/@manage/emby-keepalive",
+    backend: ["go"],
+    component: lazy(() => import("./keepalive/Dashboard")),
   },
   {
     title: "manage.sidemenu.storages",

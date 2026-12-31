@@ -630,6 +630,19 @@
     "use_online_api": "Use online api"
   },
   "Emby": {
+    "keepalive_enabled": "Enable automatic keepalive",
+    "keepalive_days": "Activity period (days)",
+    "keepalive_earliest": "Earliest day",
+    "keepalive_latest": "Latest day",
+    "keepalive_windows": "Playback windows (comma separated)",
+    "keepalive_min_minutes": "Minimum duration (minutes)",
+    "keepalive_max_minutes": "Maximum duration (minutes)",
+    "keepalive_max_mb": "Traffic limit per attempt (MiB)",
+    "keepalive_folder_id": "Library or folder ID (default to mount root)",
+    "keepalive_prefer_played": "Prefer watched videos",
+    "keepalive_reset_on_watch": "Reset after normal playback",
+    "keepalive_retries": "Daily retry limit (0 disables retries)",
+    "keepalive_warn_days": "Warn before expiry (days)",
     "api_key": "Api key",
     "link_method": "Link method",
     "link_methods": {
